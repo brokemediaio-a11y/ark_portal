@@ -205,9 +205,9 @@ function DottedLine() {
 
 function ConnectionSeparator({ connection }: { connection: FlightConnection }) {
   const mobile = useMobilePdf();
-  const { kind, location, duration } = connection;
-  const label = kind === "transfer" ? "Change of airport" : kind === "stay" ? `Stay in ${location}` : location ? `Connection in ${location}` : "Next flight";
-  const detail = kind === "transfer" ? location : kind === "invalid" ? "Check connection dates and times" : duration ? `${duration} ${kind === "stay" ? "between flights" : "layover"}` : "Connection time unavailable";
+  const { kind, location, duration, city } = connection;
+  const label = kind === "transfer" ? "Change of airport" : kind === "stay" ? `Stay in ${city ?? location}` : location ? `Connection in ${location}` : "Next flight";
+  const detail = kind === "transfer" ? [location, duration && `${duration} between flights`].filter(Boolean).join(" · ") : kind === "invalid" ? "Check connection dates and times" : duration ? `${duration} ${kind === "stay" ? "between flights" : "layover"}` : "Connection time unavailable";
   return (
     <View style={s.connection} wrap={false}>
       <DottedLine />

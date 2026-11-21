@@ -49,7 +49,7 @@ describe("flight duration and connections", () => {
   });
   it("does not label airport changes or negative connections as a layover", () => {
     const legs = journey();
-    expect(connectionBetween(legs[0], { ...legs[1], originCode: "DXB" })).toMatchObject({ kind: "transfer", duration: null });
+    expect(connectionBetween(legs[0], { ...legs[1], originCode: "DXB" })).toMatchObject({ kind: "transfer", location: "DOH – DXB", duration: "2h 40m" });
     expect(connectionBetween(legs[0], { ...legs[1], departureDate: "2026-12-12", departureTime: "22:00" })).toMatchObject({ kind: "invalid", duration: null });
     expect(connectionBetween(legs[0], { ...legs[1], departureTime: null })).toMatchObject({ kind: "unknown", duration: null });
   });
