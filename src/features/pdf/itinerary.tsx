@@ -1,4 +1,4 @@
-import { G, Image, Line, Path, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
+import { G, Image, Path, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import { brand } from "@/config/brand";
 import type { CustomerSegment } from "@/features/quotation/customer-view";
 import { Icon, KEEP_WORDS, PERSIAN_FONT, PLANE_PATH, scriptFont } from "./brand-frame";
@@ -31,6 +31,19 @@ export const pdfStyles = StyleSheet.create({
   warning: { backgroundColor: "#D64545", color: "#FFFFFF", fontFamily: "Helvetica-Bold", fontSize: 8, letterSpacing: 0.6, textAlign: "center", paddingVertical: 5, borderRadius: 3, marginTop: 12 },
 });
 
+const CONNECTION_MAX_WIDTH = 300;
+const MOBILE_CONNECTION_MAX_WIDTH = 200;
+
+/**
+ * A generous estimate of a line's width in Helvetica, in points. It only chooses between a compact badge and a full
+ * one: overestimating gives a slightly wider badge, never overflowing text.
+ */
+function estimatedWidth(text: string, fontSize: number, letterSpacing = 0, bold = false): number {
+  let em = 0;
+  for (const ch of text) em += /[A-Z0-9MW@%&]/.test(ch) ? 0.72 : /[\s.,:;'’()\-–·|!]/.test(ch) ? 0.32 : /[^\x00-\x7F]/.test(ch) ? 0.8 : 0.58;
+  return em * fontSize * (bold ? 1.08 : 1) + [...text].length * letterSpacing;
+}
+
 const s = StyleSheet.create({
   segment: { borderWidth: 0.75, borderColor: c.border, borderRadius: 5, marginBottom: 7 },
   segmentHead: {
@@ -44,7 +57,8 @@ const s = StyleSheet.create({
   airlineBadgeText: { fontSize: 6.5, fontFamily: "Helvetica-Bold", color: c.ink },
   airlineName: { fontFamily: "Helvetica-Bold", fontSize: 8, color: c.ink, letterSpacing: 0.3 },
   segmentFlight: { fontSize: 7, color: c.muted, marginTop: 0.5 },
-  segmentBody: { flexDirection: "row", alignItems: "center", paddingVertical: 7, paddingHorizontal: 10 },
+  /** Both airports start on the same line however their names wrap; the route stays centred between them. */
+  segmentBody: { flexDirection: "row", alignItems: "flex-start", paddingVertical: 7, paddingHorizontal: 10 },
   point: { flex: 1 },
   pointRight: { flex: 1, alignItems: "flex-end" },
   code: { fontSize: 14, fontFamily: "Helvetica-Bold", color: c.ink, letterSpacing: 0.5 },
@@ -52,7 +66,7 @@ const s = StyleSheet.create({
   nameAsCode: { fontSize: 9, fontFamily: "Helvetica-Bold", color: c.ink, maxWidth: 170 },
   placeName: { fontSize: 6.5, color: c.muted, marginTop: 1, letterSpacing: 0.2 },
   when: { fontSize: 7.5, marginTop: 3 },
-  routeBlock: { width: 110, alignItems: "center" },
+  routeBlock: { width: 110, alignItems: "center", alignSelf: "center" },
   duration: { fontSize: 7.5, fontFamily: "Helvetica-Bold", color: c.ink, marginBottom: 2 },
   durationMissing: { fontSize: 6, color: c.muted, marginBottom: 2 },
   routeLine: { width: 92, height: 11, justifyContent: "center" },
@@ -69,11 +83,19 @@ const s = StyleSheet.create({
   baggageLabel: { fontSize: 7, color: c.muted, marginRight: 5 },
   baggageValue: { fontSize: 7, fontFamily: "Helvetica-Bold", color: c.ink },
   connection: { flexDirection: "row", alignItems: "center", paddingHorizontal: 12, marginTop: 2, marginBottom: 10 },
-  dottedLine: { flex: 1, height: 2 },
-  connectionBadge: { flexDirection: "row", alignItems: "center", backgroundColor: c.surface, borderRadius: 20, paddingVertical: 5, paddingHorizontal: 10, marginHorizontal: 10, maxWidth: 300 },
-  connectionIcon: { width: 25, height: 25, borderRadius: 12.5, borderWidth: 0.6, borderColor: c.accent, backgroundColor: "#FFF6E7", alignItems: "center", justifyContent: "center", marginRight: 8 },
+  /** The dotted lines share what the badge leaves, but never shrink to a stub. */
+  dottedLine: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 18, height: 0, borderTopWidth: 1, borderTopStyle: "dotted", borderTopColor: c.primary },
+  connectionBadge: { flexDirection: "row", alignItems: "center", backgroundColor: c.surface, borderRadius: 20, paddingVertical: 5, paddingHorizontal: 10, marginHorizontal: 10, maxWidth: CONNECTION_MAX_WIDTH },
+  /**
+   * A label too long for one line: the badge takes the room between the dotted lines, so its text wraps inside a
+   * known width. A badge sized from its text would size itself from the unwrapped line and let the text spill out.
+   */
+  connectionBadgeFill: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
+  connectionIcon: { width: 25, height: 25, flexShrink: 0, borderRadius: 12.5, borderWidth: 0.6, borderColor: c.accent, backgroundColor: "#FFF6E7", alignItems: "center", justifyContent: "center", marginRight: 8 },
   connectionCopy: { flexShrink: 1 },
-  connectionLabel: { fontSize: 5.5, letterSpacing: 0.9, color: c.muted, textTransform: "uppercase", marginBottom: 3 },
+  connectionCopyFill: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
+  /** Capitals are written into the text rather than set with textTransform, so they are what gets measured. */
+  connectionLabel: { fontSize: 5.5, letterSpacing: 0.9, color: c.muted, marginBottom: 3 },
   connectionTime: { fontSize: 8, fontFamily: "Helvetica-Bold", color: c.ink },
   /** Mobile: a shorter route line leaves the airports room for their names, dates and times. */
   mobileRouteBlock: { width: 62 },
@@ -81,7 +103,11 @@ const s = StyleSheet.create({
   mobileNameAsCode: { maxWidth: 82 },
   mobileBaggageItems: { flexWrap: "wrap" },
   mobileBaggageItem: { marginRight: 14, marginBottom: 2 },
-  mobileConnectionBadge: { maxWidth: 190, marginHorizontal: 6 },
+  mobileConnection: { paddingHorizontal: 0 },
+  mobileConnectionBadge: { maxWidth: MOBILE_CONNECTION_MAX_WIDTH, marginHorizontal: 6, paddingHorizontal: 8 },
+  mobileDottedLine: { minWidth: 12 },
+  /** Beside a full badge the lines keep their minimum length and leave the rest to the badge. */
+  dottedLineBesideFill: { flexGrow: 0 },
 });
 
 function Point({ point, align }: { point: CustomerSegment["from"]; align: "left" | "right" }) {
@@ -90,7 +116,8 @@ function Point({ point, align }: { point: CustomerSegment["from"]; align: "left"
   return (
     <View style={align === "left" ? s.point : s.pointRight}>
       {/* Some tickets print only the airport's name: it then takes the code's place. */}
-      <Text {...KEEP_WORDS} style={[point.code ? s.code : mobile ? [s.nameAsCode, s.mobileNameAsCode] : s.nameAsCode, scriptFont(point.code ?? point.name)].flat()}>{point.code ?? point.name ?? "—"}</Text>
+      {/* A name that wraps keeps its lines on the card's own side: left at the departure, right at the arrival. */}
+      <Text {...KEEP_WORDS} style={[point.code ? s.code : mobile ? [s.nameAsCode, s.mobileNameAsCode] : s.nameAsCode, { textAlign: align }, scriptFont(point.code ?? point.name)].flat()}>{point.code ?? point.name ?? "—"}</Text>
       {point.code && point.name && <Text {...KEEP_WORDS} style={[s.placeName, scriptFont(point.name), mobile ? { textAlign: align } : {}]}>{point.name}</Text>}
       {point.terminal && <Text style={s.placeName}>Terminal {point.terminal}</Text>}
       {/* On a phone the date and time each get their own line rather than wrapping mid-way. */}
@@ -199,8 +226,9 @@ export function FlightCard({ segment, logo }: { segment: CustomerSegment; logo: 
   );
 }
 
-function DottedLine() {
-  return <Svg viewBox="0 0 160 2" preserveAspectRatio="none" style={s.dottedLine}><Line x1="0" y1="1" x2="160" y2="1" stroke={c.primary} strokeWidth={1} strokeDasharray="2 4" strokeLinecap="round" /></Svg>;
+/** A dotted border rather than a stretched drawing, so the dots keep their spacing at any length. */
+function DottedLine({ besideFill = false }: { besideFill?: boolean }) {
+  return <View style={[s.dottedLine, useMobilePdf() ? s.mobileDottedLine : {}, besideFill ? s.dottedLineBesideFill : {}]} />;
 }
 
 function ConnectionSeparator({ connection }: { connection: FlightConnection }) {
@@ -208,19 +236,25 @@ function ConnectionSeparator({ connection }: { connection: FlightConnection }) {
   const { kind, location, duration, city } = connection;
   const label = kind === "transfer" ? "Change of airport" : kind === "stay" ? `Stay in ${city ?? location}` : location ? `Connection in ${location}` : "Next flight";
   const detail = kind === "transfer" ? [location, duration && `${duration} between flights`].filter(Boolean).join(" · ") : kind === "invalid" ? "Check connection dates and times" : duration ? `${duration} ${kind === "stay" ? "between flights" : "layover"}` : "Connection time unavailable";
+  // Capitals in the text itself, so layout measures the letters that are drawn. Persian has no case and is unchanged.
+  const caption = label.toLocaleUpperCase("en");
+  // Room for text inside the widest compact badge: its width less the padding and the icon.
+  const room = (mobile ? MOBILE_CONNECTION_MAX_WIDTH - 16 : CONNECTION_MAX_WIDTH - 20) - 33;
+  const fill = estimatedWidth(caption, 5.5, 0.9) > room || estimatedWidth(detail ?? "", 8, 0, true) > room;
+  const badge = [s.connectionBadge, mobile ? s.mobileConnectionBadge : {}, fill ? s.connectionBadgeFill : {}];
   return (
-    <View style={s.connection} wrap={false}>
-      <DottedLine />
-      <View style={mobile ? [s.connectionBadge, s.mobileConnectionBadge] : s.connectionBadge}>
+    <View style={mobile ? [s.connection, s.mobileConnection] : s.connection} wrap={false}>
+      <DottedLine besideFill={fill} />
+      <View style={badge}>
         <View style={s.connectionIcon}>
           <Svg viewBox="0 0 24 24" style={{ width: 13, height: 13 }}><G transform="rotate(45 12 12)"><Path d={PLANE_PATH} fill={c.accent} /></G></Svg>
         </View>
-        <View style={s.connectionCopy}>
-          <Text {...KEEP_WORDS} style={[s.connectionLabel, scriptFont(label)]}>{label}</Text>
-          <Text style={s.connectionTime}>{detail}</Text>
+        <View style={fill ? s.connectionCopyFill : s.connectionCopy}>
+          <Text {...KEEP_WORDS} style={[s.connectionLabel, scriptFont(label)]}>{caption}</Text>
+          <Text {...KEEP_WORDS} style={s.connectionTime}>{detail}</Text>
         </View>
       </View>
-      <DottedLine />
+      <DottedLine besideFill={fill} />
     </View>
   );
 }
