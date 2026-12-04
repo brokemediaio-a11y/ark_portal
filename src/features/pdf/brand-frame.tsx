@@ -138,7 +138,7 @@ export function Icon({ name, size = 9, color }: { name: IconName; size?: number;
 const h = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "stretch" },
   logoTile: { width: 66, borderRadius: LOGO_TILE_RADIUS, backgroundColor: c.primary, justifyContent: "center", alignItems: "center", marginRight: BAND_GAP },
-  logo: { width: 46, height: 40, objectFit: "contain" },
+  logo: { width: 60, height: 52, objectFit: "contain" },
   band: { flex: 1, flexDirection: "row", alignItems: "center", paddingVertical: 12, paddingHorizontal: 14 },
   centre: { flex: 1, alignItems: "center" },
   legalName: { fontSize: 11.5, fontFamily: "Helvetica-Bold", color: BAND.text, letterSpacing: 0.4 },
@@ -158,7 +158,7 @@ const hm = StyleSheet.create({
   header: {},
   /** A square tile; the band beside it is held to the same height. */
   logoTile: { width: MOBILE_HEADER_HEIGHT, height: MOBILE_HEADER_HEIGHT, borderRadius: 4, marginRight: 5 },
-  logo: { width: 29, height: 26 },
+  logo: { width: 39.5, height: 34 },
   band: { height: MOBILE_HEADER_HEIGHT, paddingVertical: 4, paddingHorizontal: 6 },
   centre: { paddingRight: 4 },
   legalName: { fontSize: 10.5, letterSpacing: 0.2 },
