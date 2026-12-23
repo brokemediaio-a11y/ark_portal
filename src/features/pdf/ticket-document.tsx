@@ -181,7 +181,7 @@ export function TicketDocument({ ticket, logoSrc = null, airlineLogos = {}, layo
           {ticket.bookings.length <= 1 && <Meta label="PNR Number" value={ticket.bookingReference} />}
           {ticket.airlineReference && <Meta label="Airline reference" value={ticket.airlineReference} />}
           <Meta label="Issue date" value={ticket.issueDate} />
-          <Meta label="Issued by" value={ticket.issuedBy} />
+          <Meta label="Booked through" value={ticket.issuedBy} />
         </MetaGrid>
 
         {ticket.bookings.length > 1 && <Bookings bookings={ticket.bookings} airlineLogos={airlineLogos} />}
