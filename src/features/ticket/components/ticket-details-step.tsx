@@ -31,7 +31,7 @@ export function TicketDetailsStep({ editor }: { editor: TicketEditor }) {
           <TextField label="Airline reference" path="airlineReference" value={t.airlineReference} onChange={(v) => update("airlineReference", v)} uppercase hint="Only if the airline printed its own code." />
           <TextField label="Issue date" path="issueDate" type="date" value={t.issueDate} onChange={(v) => update("issueDate", v)} />
           <div>
-            <p className="text-sm font-medium text-ink">Issued by</p>
+            <p className="text-sm font-medium text-ink">Booked through</p>
             <p className="mt-2 text-sm text-ink-muted">{brand.legalName}, on every e-ticket.</p>
           </div>
         </CardBody>
